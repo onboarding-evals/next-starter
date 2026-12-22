@@ -3,12 +3,9 @@
 # Mirrors the project's own pull-request checks (.github/workflows/lint.yml),
 # plus `next build`. Each check is its own step, pinned to Node 22 (package.json
 # engines: node >=22) via the node:22-bookworm container, on the smallest Linux
-# queue, with a timeout. SKIP_ENV_VALIDATION lets `next build` run without the
-# runtime secrets (DATABASE_URL, Stripe, GitHub auth) the app validates via
-# @t3-oss/env-nextjs. The npm download cache is persisted via Buildkite cache.
+# queue, with a timeout. The npm download cache is persisted via Buildkite cache.
 
 env:
-  SKIP_ENV_VALIDATION: "1"
   npm_config_cache: "/app/.npm-cache"
 
 steps:
@@ -35,6 +32,20 @@ steps:
     command:
       - "npm ci --prefer-offline --no-audit --no-fund"
       - "npm run build"
+    # The project's src/env.mjs validates these at build time with zod and does
+    # not honour SKIP_ENV_VALIDATION, so `next build` needs schema-satisfying
+    # values. These are non-secret placeholders: the build only constructs the
+    # Stripe/Neon clients at module load (no network), it never calls them.
+    env:
+      DATABASE_URL: "postgresql://user:password@localhost:5432/verceldb"
+      APP_URL: "http://localhost:3000"
+      GITHUB_ID: "ci-placeholder"
+      GITHUB_SECRET: "ci-placeholder"
+      NEXTAUTH_SECRET: "ci-placeholder-secret"
+      STRIPE_SECRET_KEY: "sk_test_ci_placeholder"
+      STRIPE_WEBHOOK_SECRET_KEY: "whsec_ci_placeholder"
+      STRIPE_SUBSCRIPTION_PRICE_ID: "price_ci_placeholder"
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_ci_placeholder"
     plugins:
       - docker#v5.12.0:
           image: "node:22-bookworm"
