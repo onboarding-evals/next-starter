@@ -1,0 +1,103 @@
+# Buildkite CI for next-starter
+#
+# Mirrors the project's own pull-request checks (.github/workflows/lint.yml),
+# plus `next build`. Each check is its own step, pinned to Node 22 (package.json
+# engines: node >=22) via the node:22-bookworm container, on the smallest Linux
+# queue, with a timeout. SKIP_ENV_VALIDATION lets `next build` run without the
+# runtime secrets (DATABASE_URL, Stripe, GitHub auth) the app validates via
+# @t3-oss/env-nextjs. The npm download cache is persisted via Buildkite cache.
+
+env:
+  SKIP_ENV_VALIDATION: "1"
+  npm_config_cache: "/app/.npm-cache"
+
+steps:
+  - label: ":jest: Unit tests"
+    key: "test"
+    command:
+      - "npm ci --prefer-offline --no-audit --no-fund"
+      - "npm run test"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          workdir: "/app"
+          propagate-environment: true
+    cache:
+      paths:
+        - ".npm-cache"
+      key: "npm-cache"
+    agents:
+      queue: "linux-small"
+    timeout_in_minutes: 20
+
+  - label: ":nextjs: Build"
+    key: "build"
+    command:
+      - "npm ci --prefer-offline --no-audit --no-fund"
+      - "npm run build"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          workdir: "/app"
+          propagate-environment: true
+    cache:
+      paths:
+        - ".npm-cache"
+      key: "npm-cache"
+    agents:
+      queue: "linux-small"
+    timeout_in_minutes: 25
+
+  - label: ":typescript: Type check"
+    key: "typecheck"
+    command:
+      - "npm ci --prefer-offline --no-audit --no-fund"
+      - "npm run typecheck"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          workdir: "/app"
+          propagate-environment: true
+    cache:
+      paths:
+        - ".npm-cache"
+      key: "npm-cache"
+    agents:
+      queue: "linux-small"
+    timeout_in_minutes: 15
+
+  - label: ":biome: Lint"
+    key: "lint"
+    command:
+      - "npm ci --prefer-offline --no-audit --no-fund"
+      - "npm run lint"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          workdir: "/app"
+          propagate-environment: true
+    cache:
+      paths:
+        - ".npm-cache"
+      key: "npm-cache"
+    agents:
+      queue: "linux-small"
+    timeout_in_minutes: 15
+
+  - label: ":biome: Format check"
+    key: "format"
+    command:
+      - "npm ci --prefer-offline --no-audit --no-fund"
+      - "npm run format:check"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22-bookworm"
+          workdir: "/app"
+          propagate-environment: true
+    cache:
+      paths:
+        - ".npm-cache"
+      key: "npm-cache"
+    agents:
+      queue: "linux-small"
+    timeout_in_minutes: 15
