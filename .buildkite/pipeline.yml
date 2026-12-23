@@ -18,45 +18,35 @@ agents:
 steps:
   - label: ":biome: Lint"
     key: "lint"
-    command:
-      - "npm ci"
-      - "npm run lint"
+    command: "npm ci && npm run lint"
     plugins:
       - docker#v5.12.0:
           image: "node:22"
 
   - label: ":biome: Format check"
     key: "format"
-    command:
-      - "npm ci"
-      - "npm run format:check"
+    command: "npm ci && npm run format:check"
     plugins:
       - docker#v5.12.0:
           image: "node:22"
 
   - label: ":typescript: Type check"
     key: "typecheck"
-    command:
-      - "npm ci"
-      - "npm run typecheck"
+    command: "npm ci && npm run typecheck"
     plugins:
       - docker#v5.12.0:
           image: "node:22"
 
   - label: ":jest: Test"
     key: "test"
-    command:
-      - "npm ci"
-      - "npm run test"
+    command: "npm ci && npm run test"
     plugins:
       - docker#v5.12.0:
           image: "node:22"
 
   - label: ":nextjs: Build"
     key: "build"
-    command:
-      - "npm ci"
-      - "npm run build"
+    command: "npm ci && npm run build"
     plugins:
       - docker#v5.12.0:
           image: "node:22"
