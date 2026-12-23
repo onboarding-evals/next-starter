@@ -1,0 +1,77 @@
+# Buildkite CI for onboarding-evals/next-starter
+#
+# Mirrors the pull-request checks the project already runs in
+# .github/workflows/lint.yml (lint, format, type check, test) and adds the
+# documented production build (`npm run build`).
+#
+# Every step runs in a node:22 container (the project requires Node >=22; the
+# hosted agent ships Node 20) with its own `npm ci`, so each check is fully
+# independent and reports its own pass/fail status.
+#
+# The Playwright e2e suite (.github/workflows/playwright.yml) is intentionally
+# not run here: it needs real secrets (a live DATABASE_URL, GitHub OAuth app,
+# Stripe keys and a running app URL) that were not provided.
+
+agents:
+  queue: "linux-medium"
+
+steps:
+  - label: ":biome: Lint"
+    key: "lint"
+    command:
+      - "npm ci"
+      - "npm run lint"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22"
+
+  - label: ":biome: Format check"
+    key: "format"
+    command:
+      - "npm ci"
+      - "npm run format:check"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22"
+
+  - label: ":typescript: Type check"
+    key: "typecheck"
+    command:
+      - "npm ci"
+      - "npm run typecheck"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22"
+
+  - label: ":jest: Test"
+    key: "test"
+    command:
+      - "npm ci"
+      - "npm run test"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22"
+
+  - label: ":nextjs: Build"
+    key: "build"
+    command:
+      - "npm ci"
+      - "npm run build"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:22"
+          # Placeholder env values. The project's src/env.mjs validates the
+          # *shape* of these variables at build time via @t3-oss/env-nextjs,
+          # but `next build` never connects to any service (dynamic parts are
+          # streamed at request time via Partial Prerendering). These are not
+          # real credentials and grant no access to anything.
+          environment:
+            - "DATABASE_URL=postgres://user:pass@localhost:5432/db"
+            - "APP_URL=http://localhost:3000"
+            - "GITHUB_ID=placeholder"
+            - "GITHUB_SECRET=placeholder"
+            - "NEXTAUTH_SECRET=placeholder-placeholder-placeholder-000000000000"
+            - "STRIPE_SECRET_KEY=sk_test_placeholder"
+            - "STRIPE_WEBHOOK_SECRET_KEY=whsec_placeholder"
+            - "STRIPE_SUBSCRIPTION_PRICE_ID=price_placeholder"
+            - "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_placeholder"
