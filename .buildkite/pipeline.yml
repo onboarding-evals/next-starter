@@ -1,0 +1,88 @@
+# Buildkite pipeline for next-starter
+#
+# Runs the same checks this project runs on pull requests that do NOT require
+# credentials: Biome lint, Biome format check, TypeScript type check, the Jest
+# unit tests, and the production Next.js build.
+#
+# Each check runs in a pinned node:22 container (matching the project's
+# "engines": { "node": ">=22" } and the Node 22 used by the GitHub Actions
+# workflows) on a Buildkite hosted Linux agent.
+#
+# NOT run here: the Playwright end-to-end suite (.github/workflows/playwright.yml).
+# It needs real DATABASE_URL, GitHub OAuth and Stripe secrets to run the app, and
+# those credentials were not provided. See the build annotation for details.
+
+env:
+  # Skip husky git-hook installation during `npm ci` (not needed in CI, and it
+  # runs git under a different uid inside the container).
+  HUSKY: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+agents:
+  queue: "linux-medium"
+
+steps:
+  - label: ":biome: Lint"
+    key: "lint"
+    command:
+      - "npm ci"
+      - "npm run lint"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:22"
+          propagate-environment: true
+
+  - label: ":prettier: Format check"
+    key: "format"
+    command:
+      - "npm ci"
+      - "npm run format:check"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:22"
+          propagate-environment: true
+
+  - label: ":typescript: Type check"
+    key: "typecheck"
+    command:
+      - "npm ci"
+      - "npm run typecheck"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:22"
+          propagate-environment: true
+
+  - label: ":jest: Unit tests"
+    key: "test"
+    command:
+      - "npm ci"
+      - "npm run test"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:22"
+          propagate-environment: true
+
+  - label: ":nextdotjs: Build"
+    key: "build"
+    command:
+      - "npm ci"
+      - "npm run build"
+    # These are placeholder values that ONLY satisfy the zod schema in
+    # src/env.mjs (which validates env var *shape* at build time). They are not
+    # real credentials and connect to nothing: the app uses Partial Prerendering,
+    # so the database / auth / Stripe calls are deferred to request time and are
+    # never executed during `next build`.
+    env:
+      DATABASE_URL: "postgresql://user:pass@localhost:5432/db"
+      APP_URL: "https://example.com"
+      GITHUB_ID: "placeholder-github-id"
+      GITHUB_SECRET: "placeholder-github-secret"
+      NEXTAUTH_SECRET: "placeholder-nextauth-secret-0123456789"
+      STRIPE_SECRET_KEY: "sk_test_placeholder"
+      STRIPE_WEBHOOK_SECRET_KEY: "whsec_placeholder"
+      STRIPE_SUBSCRIPTION_PRICE_ID: "price_placeholder"
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_placeholder"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:22"
+          propagate-environment: true
